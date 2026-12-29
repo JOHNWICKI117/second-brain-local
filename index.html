@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Second Brain · 本地笔记检索</title>
+<style>
+*{box-sizing:border-box}
+:root{--text:#182f34;--muted:#536b6d;--line:#d8e1dd;--accent:#096e60;--bg:#f6f8f5}
+body{margin:0;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--text);background:var(--bg)}
+button,input,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:white;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+button:hover{border-color:var(--accent);color:var(--accent)}
+:focus-visible{outline:3px solid #59b8aa;outline-offset:3px}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.top,main{max-width:1190px;margin:auto;padding:0 34px}
+.top,.brand,.row,.toolbar,.search{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top{min-height:76px}
+.brand{font-weight:700;font-size:20px;letter-spacing:-.5px}
+.logo{background:var(--accent);width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:white}
+.live{font-size:13px;color:var(--accent);display:flex;align-items:center;gap:9px}
+.live:before{content:"";height:8px;width:8px;background:#188673;border-radius:100%}
+main{display:grid;grid-template-columns:260px minmax(0,1fr);gap:56px;margin-top:44px}
+aside{min-width:0}
+small,.sub,footer,.note{font-size:13px;color:var(--muted)}
+.eyebrow{font:600 12px/1.5 Consolas,monospace;letter-spacing:1.6px;color:var(--accent);margin:0 0 6px}
+h1,h2,h3,p{margin:0}
+h1{font-size:32px;letter-spacing:-1px;line-height:1.4}
+h2{font-size:17px}h3{font-size:17px;overflow-wrap:anywhere}
+#library{margin:15px 0;border-top:1px solid var(--line);max-height:438px;overflow:auto}
+.source{padding:14px 0;display:grid;grid-template-columns:1fr auto;align-items:center;border-bottom:1px solid var(--line);gap:8px}
+.source button:first-child{text-align:left;padding:0;overflow-wrap:anywhere;font-size:15px;font-weight:600}
+.source small{display:block;font-size:12px;font-weight:400;margin-top:3px}
+.plain{background:transparent;border:0;padding:4px;color:var(--muted)}
+.source button:first-child{color:var(--text)}
+.source button:first-child:hover{color:var(--accent)}
+.toolbar{justify-content:flex-start;gap:8px}
+.primary,.primary:hover{background:var(--accent);color:white;border-color:var(--accent)}
+.primary:hover{background:#045047}
+.note{margin-top:14px;line-height:1.85}
+.search{background:white;border:1px solid #b9ccc5;border-radius:12px;padding:8px 10px 8px 18px;flex-wrap:nowrap;margin:21px 0 12px;box-shadow:0 3px 10px #17473a07}
+.search input{font-size:17px;flex:1;min-width:0;outline:0;border:0;background:white}
+.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px #d3e9e3}
+.search button{padding:10px 24px}
+.hints{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.hints button{font-size:12px;padding:4px 10px;border-radius:14px;color:#315c54;background:#eef3ef}
+.results{margin:32px 0 12px}
+article,.empty{border:1px solid var(--line);background:white;border-radius:13px;padding:20px 24px;margin-bottom:14px}
+article .row{align-items:baseline}
+article .number{font:13px Consolas,monospace;color:var(--accent);margin-right:10px}
+article p,pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;line-height:1.85;font-family:inherit}
+article p{margin:12px 0}
+mark{background:#ffe8a1;color:#384139;border-radius:3px}
+article button{font-size:13px;padding:5px 10px;color:var(--accent);font-weight:600}
+footer{padding:5px 0 30px}
+dialog{margin:auto;border:1px solid var(--line);border-radius:14px;padding:24px;color:inherit;width:min(590px,94%);max-height:90vh;overflow:auto}
+dialog::backdrop{background:#102d3560}
+dialog input,textarea{width:100%;padding:9px 14px;border:1px solid #b9ccc5;border-radius:8px;margin:5px 0 16px}
+dialog h2{overflow-wrap:anywhere;margin:0 0 15px}
+#notice{color:var(--accent);font-size:14px;margin-top:12px;overflow-wrap:anywhere}
+pre{padding:10px;background:#f6f8f5;font-size:14px}
+pre span{display:block;padding-left:42px;position:relative;min-height:1.85em}
+pre i{position:absolute;left:0;color:var(--muted);font:12px/2.2 Consolas,monospace}
+.active{background:#d2eee4}
+@media(max-width:780px){
+.top,main{padding:0 18px}
+.top{min-height:64px}.brand{font-size:17px}.live{font-size:12px}.logo{width:28px;height:28px}
+main{display:flex;flex-direction:column;gap:22px;margin:25px auto}
+section{min-width:0;order:-1}aside{border-top:1px solid var(--line);padding:20px 0}
+article{padding:16px}.search{gap:4px;padding-left:10px}.search button{padding:8px 14px}
+h1{font-size:26px}.results{margin-top:24px}.row{gap:6px}footer{padding-bottom:0}
+}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand"><span class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 5 12 8 21 5V18L12 21 3 18Z M12 8V21 M6 2 12 4 18 2"/></svg></span>Second Brain</div><span class="live">离线运行 · 仅本页</span></div></header>
+<main>
+<aside>
+<p class="eyebrow">LIBRARY</p>
+<div class="row"><h2>笔记库</h2><small id="count"></small></div>
+<div id="library"></div>
+<div class="toolbar"><button id="add" class="primary">＋ 新建笔记</button><button id="import">导入文件</button>
+<input type="file" hidden accept=".md,.txt" id="file"></div>
+<p class="note">支持 UTF-8 的 TXT、Markdown 文件，单个文件最多 256 KiB。刷新页面后清空个人笔记，恢复虚构示例。</p>
+<p id="notice" role="status"></p><button class="plain" id="reset">补回示例笔记 ↻</button>
+</aside>
+<section>
+<p class="eyebrow">EVIDENCE SEARCH</p>
+<h1>从笔记中找到原文</h1>
+<form id="lookup" class="search"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#43615c" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input type="search" aria-label="搜索笔记正文" id="query" value="现金对账" maxlength="180" autocomplete="off" placeholder="输入中文词组或英文单词"><button class="primary">检索</button></form>
+<div class="hints"><small>试一试</small><button>现金对账</button><button>检索</button><button>checkpoint</button></div>
+<div class="row results"><h2 id="summary" aria-live="polite">相关片段</h2><small>按相关度排序 · 最多 6 条</small></div>
+<div id="hits"></div>
+<footer>中英文关键词检索 · 分数用于排序 · 行号对应原始笔记</footer>
+</section>
+</main>
+<dialog id="editor">
+<form id="draft">
+<h2>新建临时笔记</h2>
+<label>标题<input id="title" required maxlength="120" autocomplete="off"></label>
+<label>正文<textarea id="body" required rows="8" maxlength="64000"></textarea></label>
+<div class="row"><button type="button" id="cancel">取消</button><button class="primary">加入笔记库</button></div>
+</form>
+</dialog>
+<dialog id="viewer"><h2 id="heading"></h2><button id="close">关闭原文</button><pre id="paper"></pre></dialog>
+<script src="notebook.js"></script><script src="samples.js"></script><script src="ui.js"></script>
+</body>
+</html>

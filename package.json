@@ -1,0 +1,12 @@
+{
+  "name": "second-brain-local",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "demo": "node demo.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
